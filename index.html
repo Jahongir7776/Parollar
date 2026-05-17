@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kiberxavfsizlik | Coding Orchestra</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            orbitron: ['Orbitron', 'monospace'],
+            mono: ['Share Tech Mono', 'monospace'],
+            rajdhani: ['Rajdhani', 'sans-serif'],
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4,0,0.6,1) infinite',
+            'glitch': 'glitch 1s infinite',
+            'scan': 'scan 4s linear infinite',
+            'float': 'float 6s ease-in-out infinite',
+            'glow': 'glow 2s ease-in-out infinite alternate',
+            'spin-slow': 'spin 8s linear infinite',
+          },
+          keyframes: {
+            glitch: {
+              '0%,100%': {textShadow:'2px 0 #ff0040,-2px 0 #00ffcc'},
+              '25%': {textShadow:'-2px 0 #ff0040,2px 0 #00ffcc'},
+              '50%': {textShadow:'2px 2px #ff0040,-2px -2px #00ffcc'},
+              '75%': {textShadow:'-2px 2px #ff0040,2px -2px #00ffcc'},
+            },
+            scan: {
+              '0%': {transform:'translateY(-100%)'},
+              '100%': {transform:'translateY(100vh)'},
+            },
+            float: {
+              '0%,100%': {transform:'translateY(0px)'},
+              '50%': {transform:'translateY(-20px)'},
+            },
+            glow: {
+              'from': {boxShadow:'0 0 10px #00ffcc,0 0 20px #00ffcc,0 0 40px #00ffcc'},
+              'to': {boxShadow:'0 0 20px #ff0040,0 0 40px #ff0040,0 0 80px #ff0040'},
+            },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { transition: background 0.5s, color 0.5s; }
+    .dark body { background: #020409; }
+
+    /* Scanline overlay */
+    .scanline {
+      position: fixed; top: 0; left: 0; width: 100%; height: 3px;
+      background: linear-gradient(transparent, #00ffcc33, transparent);
+      animation: scan 4s linear infinite;
+      pointer-events: none; z-index: 9999;
+    }
+
+    /* Matrix rain canvas */
+    #matrix { position: fixed; top: 0; left: 0; z-index: 0; opacity: 0.07; pointer-events: none; }
+
+    /* Glitch text */
+    .glitch-text { animation: glitch 2s infinite; }
+
+    /* Neon border */
+    .neon-border {
+      border: 1px solid #00ffcc44;
+      box-shadow: 0 0 8px #00ffcc33, inset 0 0 8px #00ffcc11;
+      transition: all 0.3s;
+    }
+    .neon-border:hover {
+      border-color: #00ffcc;
+      box-shadow: 0 0 20px #00ffcc66, inset 0 0 20px #00ffcc22;
+    }
+    .neon-red {
+      border: 1px solid #ff004044;
+      box-shadow: 0 0 8px #ff004033, inset 0 0 8px #ff004011;
+    }
+    .neon-red:hover {
+      border-color: #ff0040;
+      box-shadow: 0 0 20px #ff004066, inset 0 0 20px #ff004022;
+    }
+
+    /* Typing animation */
+    .typing::after {
+      content:'|'; animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* Card hover lift */
+    .card-hover { transition: transform 0.3s, box-shadow 0.3s; }
+    .card-hover:hover { transform: translateY(-4px) scale(1.01); }
+
+    /* Progress bar */
+    .progress-bar { height: 4px; border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 2px; animation: fill 2s ease-out forwards; }
+    @keyframes fill { from{width:0%} }
+
+    /* Badge pulse */
+    .badge-pulse { animation: badgePulse 2s ease-in-out infinite; }
+    @keyframes badgePulse {
+      0%,100%{box-shadow:0 0 0 0 #ff004066}
+      50%{box-shadow:0 0 0 10px transparent}
+    }
+
+    /* Grid background */
+    .grid-bg {
+      background-image: linear-gradient(rgba(0,255,204,0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(0,255,204,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Hex decoration */
+    .hex {
+      clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+    }
+
+    /* Light mode overrides */
+    .light-bg { background: #f0f4f8; }
+    html:not(.dark) .neon-border {
+      border-color: #0066cc44;
+      box-shadow: 0 0 8px #0066cc22, inset 0 0 8px #0066cc11;
+    }
+    html:not(.dark) .neon-border:hover {
+      border-color: #0066cc;
+      box-shadow: 0 0 20px #0066cc44, inset 0 0 20px #0066cc22;
+    }
+
+    /* Section reveal */
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s, transform 0.7s; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* Threat meter */
+    .threat-bar { background: linear-gradient(90deg,#00ff88,#ffff00,#ff8800,#ff0040); }
+
+    /* Password strength colors */
+    .strength-weak { color: #ff0040; }
+    .strength-medium { color: #ffaa00; }
+    .strength-strong { color: #00ffcc; }
+
+    /* Footer glow line */
+    .footer-line {
+      background: linear-gradient(90deg, transparent, #00ffcc, #ff0040, #00ffcc, transparent);
+      height: 2px;
+    }
+
+    /* Emoji icon */
+    .icon-box {
+      width: 56px; height: 56px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; border-radius: 12px;
+    }
+
+    /* CTA glow button */
+    .cta-btn {
+      background: linear-gradient(135deg, #00ffcc22, #00ffcc11);
+      border: 1px solid #00ffcc;
+      color: #00ffcc;
+      font-family: 'Orbitron', monospace;
+      letter-spacing: 0.1em;
+      transition: all 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .cta-btn::before {
+      content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%;
+      background: radial-gradient(circle,#00ffcc22 0%,transparent 70%);
+      opacity:0; transition:opacity 0.3s;
+    }
+    .cta-btn:hover::before { opacity:1; }
+    .cta-btn:hover { background: linear-gradient(135deg,#00ffcc44,#00ffcc22); box-shadow:0 0 30px #00ffcc66; }
+
+    .cta-btn-red {
+      background: linear-gradient(135deg,#ff004022,#ff004011);
+      border: 1px solid #ff0040;
+      color: #ff0040;
+      font-family: 'Orbitron', monospace;
+      letter-spacing: 0.1em;
+      transition: all 0.3s;
+    }
+    .cta-btn-red:hover { background: linear-gradient(135deg,#ff004044,#ff004022); box-shadow:0 0 30px #ff004066; }
+  </style>
+</head>
+<body class="dark:bg-[#020409] bg-[#f0f4f8] dark:text-white text-gray-900 font-rajdhani min-h-screen transition-all duration-500 grid-bg">
+
+<!-- Matrix Rain -->
+<canvas id="matrix"></canvas>
+<div class="scanline"></div>
+
+<!-- ══════════ HEADER / NAV ══════════ -->
+<header class="sticky top-0 z-50 backdrop-blur-xl dark:bg-black/60 bg-white/70 border-b dark:border-[#00ffcc22] border-gray-200 shadow-lg">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+    <!-- Logo -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 hex bg-gradient-to-br from-[#00ffcc] to-[#006644] flex items-center justify-center text-black font-orbitron font-black text-sm animate-spin-slow">CO</div>
+      <span class="font-orbitron font-black text-lg dark:text-[#00ffcc] text-[#006644] tracking-widest">CODING<span class="dark:text-white text-gray-800">ORCHESTRA</span></span>
+    </div>
+    <!-- Right controls -->
+    <div class="flex items-center gap-3">
+      <!-- Language switcher -->
+      <div class="flex gap-1 text-xs font-mono">
+        <button onclick="setLang('uz')" id="btn-uz" class="px-2 py-1 rounded border dark:border-[#00ffcc44] border-gray-300 dark:hover:border-[#00ffcc] hover:border-gray-500 transition lang-btn active-lang">UZ</button>
+        <button onclick="setLang('ru')" id="btn-ru" class="px-2 py-1 rounded border dark:border-[#00ffcc44] border-gray-300 dark:hover:border-[#00ffcc] hover:border-gray-500 transition lang-btn">RU</button>
+        <button onclick="setLang('en')" id="btn-en" class="px-2 py-1 rounded border dark:border-[#00ffcc44] border-gray-300 dark:hover:border-[#00ffcc] hover:border-gray-500 transition lang-btn">EN</button>
+      </div>
+      <!-- Theme toggle -->
+      <button onclick="toggleTheme()" id="theme-btn" class="w-10 h-10 rounded-full border dark:border-[#00ffcc] border-gray-400 flex items-center justify-center text-xl transition hover:scale-110">🌙</button>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════ HERO SECTION ══════════ -->
+<section class="relative z-10 py-20 px-4 text-center overflow-hidden">
+  <!-- Decorative circles -->
+  <div class="absolute top-10 left-10 w-64 h-64 rounded-full dark:bg-[#00ffcc08] bg-blue-50 blur-3xl pointer-events-none"></div>
+  <div class="absolute bottom-10 right-10 w-96 h-96 rounded-full dark:bg-[#ff004008] bg-red-50 blur-3xl pointer-events-none"></div>
+
+  <div class="animate-float inline-block mb-6">
+    <div class="w-24 h-24 mx-auto rounded-full border-2 dark:border-[#ff0040] border-red-500 flex items-center justify-center text-5xl badge-pulse">🚨</div>
+  </div>
+
+  <h1 class="font-orbitron font-black text-3xl md:text-5xl lg:text-6xl mb-4 glitch-text dark:text-white text-gray-900 leading-tight" id="hero-title">
+    PAROLINGIZ BUZILAYOTGAN BO'LISHI MUMKIN
+  </h1>
+  <p class="text-lg md:text-xl dark:text-[#00ffcc] text-blue-700 font-mono mb-8 typing" id="hero-sub">
+    Ha, bu hazil emas. Real tahdid — real vaqtda.
+  </p>
+
+  <!-- Threat meter -->
+  <div class="max-w-lg mx-auto mb-10">
+    <div class="flex justify-between text-xs font-mono mb-1 dark:text-gray-400 text-gray-600">
+      <span id="threat-low">XAVF DARAJASI</span>
+      <span class="dark:text-[#ff0040] text-red-600 font-bold">KRITIK 🔴</span>
+    </div>
+    <div class="progress-bar dark:bg-gray-800 bg-gray-300 w-full">
+      <div class="progress-fill threat-bar" style="width:92%"></div>
+    </div>
+    <div class="flex justify-between text-xs font-mono mt-1 dark:text-gray-500 text-gray-500">
+      <span>XAVFSIZ</span><span>YUQORI</span><span>KRITIK</span>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap gap-3 justify-center">
+    <a href="#passwords" class="cta-btn px-6 py-3 rounded-xl font-bold text-sm cursor-pointer" id="hero-cta1">🔐 KUCHLI PAROL YARATISH</a>
+    <a href="#tips" class="cta-btn-red px-6 py-3 rounded-xl font-bold text-sm cursor-pointer" id="hero-cta2">⚡ LIFEHAKLAR</a>
+  </div>
+</section>
+
+<!-- ══════════ DANGER ALERT BANNER ══════════ -->
+<div class="relative z-10 mx-4 md:mx-auto max-w-7xl mb-12 reveal" data-delay="0">
+  <div class="neon-red rounded-2xl p-6 dark:bg-[#ff004008] bg-red-50 card-hover">
+    <div class="flex items-start gap-4">
+      <span class="text-4xl animate-pulse">💀</span>
+      <div class="flex-1">
+        <h2 class="font-orbitron font-bold text-xl dark:text-[#ff0040] text-red-600 mb-3" id="danger-title">XAVFLI PAROLLAR RO'YXATI</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="dark:bg-black/40 bg-white/80 rounded-xl p-3 text-center neon-red">
+            <div class="text-2xl mb-1">📅</div>
+            <div class="text-xs font-mono dark:text-gray-300 text-gray-700" id="danger-birthyear">Tug'ilgan yil</div>
+            <div class="text-xs dark:text-[#ff0040] text-red-500 mt-1">⚡ &lt;1 sekund</div>
+          </div>
+          <div class="dark:bg-black/40 bg-white/80 rounded-xl p-3 text-center neon-red">
+            <div class="text-2xl mb-1">👤</div>
+            <div class="text-xs font-mono dark:text-gray-300 text-gray-700" id="danger-name">Ismingiz</div>
+            <div class="text-xs dark:text-[#ff0040] text-red-500 mt-1">⚡ &lt;1 sekund</div>
+          </div>
+          <div class="dark:bg-black/40 bg-white/80 rounded-xl p-3 text-center neon-red">
+            <div class="text-2xl mb-1">🔢</div>
+            <div class="text-xs font-mono dark:text-gray-300 text-gray-700">123456 / qwerty</div>
+            <div class="text-xs dark:text-[#ff0040] text-red-500 mt-1">⚡ &lt;0.001 sekund</div>
+          </div>
+          <div class="dark:bg-black/40 bg-white/80 rounded-xl p-3 text-center neon-red">
+            <div class="text-2xl mb-1">📱</div>
+            <div class="text-xs font-mono dark:text-gray-300 text-gray-700" id="danger-phone">Telefon raqam</div>
+            <div class="text-xs dark:text-[#ff0040] text-red-500 mt-1">⚡ &lt;1 sekund</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ HOW HACKERS WORK ══════════ -->
+<section id="hackers" class="relative z-10 max-w-7xl mx-auto px-4 mb-16 reveal" data-delay="100">
+  <div class="text-center mb-10">
+    <span class="font-mono text-xs dark:text-[#00ffcc] text-blue-600 tracking-widest uppercase">TAHDID TAHLILI</span>
+    <h2 class="font-orbitron font-black text-2xl md:text-4xl mt-2 dark:text-white text-gray-900" id="hacker-title">XAKERLAR QANDAY ISHLAYDI?</h2>
+  </div>
+  <div class="grid md:grid-cols-3 gap-6">
+    <div class="neon-border rounded-2xl p-6 dark:bg-black/40 bg-white/80 card-hover">
+      <div class="icon-box dark:bg-[#00ffcc15] bg-blue-50 mb-4 rounded-xl">🧠</div>
+      <h3 class="font-orbitron font-bold dark:text-[#00ffcc] text-blue-700 mb-2 text-sm" id="hacker1-title">BRUTE FORCE</h3>
+      <p class="dark:text-gray-300 text-gray-700 text-sm leading-relaxed" id="hacker1-body">Kiberxavfsizlik tizimlari oddiy parollarni avtomatik tekshiradi. Minglab kombinatsiya bir necha soniyada sinab ko'riladi. Siz "meni kim ham buzardi" deb yurishingiz mumkin — lekin bu xato!</p>
+      <div class="mt-3 dark:bg-gray-800 bg-gray-200 rounded-lg p-2 font-mono text-xs dark:text-[#ff0040] text-red-600">
+        > Checking: admin123...<br>
+        > Checking: azizbek2008...<br>
+        > <span class="dark:text-[#00ff88] text-green-600">MATCH FOUND! ✓</span>
+      </div>
+    </div>
+    <div class="neon-border rounded-2xl p-6 dark:bg-black/40 bg-white/80 card-hover">
+      <div class="icon-box dark:bg-[#ff004015] bg-red-50 mb-4 rounded-xl">🎯</div>
+      <h3 class="font-orbitron font-bold dark:text-[#ff0040] text-red-600 mb-2 text-sm" id="hacker2-title">CREDENTIAL STUFFING</h3>
+      <p class="dark:text-gray-300 text-gray-700 text-sm leading-relaxed" id="hacker2-body">Bitta parolingiz Instagram, Telegram, Gmail yoki o'yin akkauntingizda bir xil bo'lsa — bitta akkaunt buzilishi bilan hammasi ketadi. Bu eng xavfli stsenariy!</p>
+      <div class="flex gap-2 mt-3 flex-wrap">
+        <span class="px-2 py-1 rounded dark:bg-red-900/40 bg-red-100 dark:text-red-400 text-red-700 text-xs font-mono">Instagram 💀</span>
+        <span class="px-2 py-1 rounded dark:bg-red-900/40 bg-red-100 dark:text-red-400 text-red-700 text-xs font-mono">Telegram 💀</span>
+        <span class="px-2 py-1 rounded dark:bg-red-900/40 bg-red-100 dark:text-red-400 text-red-700 text-xs font-mono">Gmail 💀</span>
+      </div>
+    </div>
+    <div class="neon-border rounded-2xl p-6 dark:bg-black/40 bg-white/80 card-hover">
+      <div class="icon-box dark:bg-[#ffaa0015] bg-yellow-50 mb-4 rounded-xl">📖</div>
+      <h3 class="font-orbitron font-bold dark:text-[#ffaa00] text-yellow-700 mb-2 text-sm" id="hacker3-title">DICTIONARY ATTACK</h3>
+      <p class="dark:text-gray-300 text-gray-700 text-sm leading-relaxed" id="hacker3-body">Millionlab keng tarqalgan parollar lug'atdan tekshiriladi. Ismingiz, sanangiz yoki oddiy so'zlar shu lug'atda bo'ladi. Sizning "noyob" parolingiz aslida unday emas.</p>
+      <div class="mt-3 flex items-center gap-2">
+        <div class="flex-1 dark:bg-gray-800 bg-gray-200 rounded h-2"><div class="h-2 bg-red-500 rounded" style="width:87%"></div></div>
+        <span class="text-xs dark:text-red-400 text-red-600 font-mono">87% XAVFLI</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ PASSWORD SECRETS ══════════ -->
+<section id="passwords" class="relative z-10 max-w-7xl mx-auto px-4 mb-16 reveal" data-delay="200">
+  <div class="text-center mb-10">
+    <span class="font-mono text-xs dark:text-[#00ffcc] text-blue-600 tracking-widest uppercase">MUDOFAA PROTOKOLI</span>
+    <h2 class="font-orbitron font-black text-2xl md:text-4xl mt-2 dark:text-white text-gray-900" id="pass-title">🔐 KUCHLI PAROL SIRLARI</h2>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-8 mb-10">
+    <!-- Bad vs Good -->
+    <div class="neon-red rounded-2xl p-6 dark:bg-black/40 bg-white/80 card-hover">
+      <h3 class="font-orbitron font-bold dark:text-[#ff0040] text-red-600 mb-4 flex items-center gap-2"><span>❌</span> <span id="pass-bad-title">YOMON PAROL</span></h3>
+      <div class="font-mono text-2xl dark:bg-gray-900 bg-gray-100 rounded-xl p-4 text-center dark:text-[#ff0040] text-red-600 border dark:border-[#ff004033] border-red-200 mb-3">
+        azizbek2008
+      </div>
+      <ul class="space-y-2 text-sm dark:text-gray-300 text-gray-700">
+        <li class="flex items-center gap-2"><span class="text-red-500">✗</span> <span id="bad1">Ism + tug'ilgan yil</span></li>
+        <li class="flex items-center gap-2"><span class="text-red-500">✗</span> <span id="bad2">Faqat kichik harf</span></li>
+        <li class="flex items-center gap-2"><span class="text-red-500">✗</span> <span id="bad3">11 ta belgi — yetarli emas</span></li>
+        <li class="flex items-center gap-2"><span class="text-red-500">✗</span> <span id="bad4">Maxsus belgi yo'q</span></li>
+      </ul>
+      <div class="mt-4 dark:bg-red-900/20 bg-red-50 rounded-lg p-3 font-mono text-xs">
+        <span class="dark:text-red-400 text-red-600" id="crack-time">Buzish vaqti:</span> <span class="dark:text-[#ff0040] text-red-700 font-bold">&lt; 1 SONIYA 💀</span>
+      </div>
+    </div>
+    <div class="neon-border rounded-2xl p-6 dark:bg-black/40 bg-white/80 card-hover">
+      <h3 class="font-orbitron font-bold dark:text-[#00ffcc] text-blue-700 mb-4 flex items-center gap-2"><span>✅</span> <span id="pass-good-title">KUCHLI PAROL</span></h3>
+      <div class="font-mono text-2xl dark:bg-gray-900 bg-gray-100 rounded-xl p-4 text-center dark:text-[#00ffcc] text-blue-700 border dark:border-[#00ffcc33] border-blue-200 mb-3 tracking-wider">
+        AziZ!_Q7#2026
+      </div>
+      <ul class="space-y-2 text-sm dark:text-gray-300 text-gray-700">
+        <li class="flex items-center gap-2"><span class="text-green-500">✓</span> <span id="good1">Katta + kichik harflar</span></li>
+        <li class="flex items-center gap-2"><span class="text-green-500">✓</span> <span id="good2">Maxsus belgilar: ! _ # ?</span></li>
+        <li class="flex items-center gap-2"><span class="text-green-500">✓</span> <span id="good3">13 ta belgi — optimal</span></li>
+        <li class="flex items-center gap-2"><span class="text-green-500">✓</span> <span id="good4">Sonlar va simvollar aralashgan</span></li>
+      </ul>
+      <div class="mt-4 dark:bg-green-900/20 bg-green-50 rounded-lg p-3 font-mono text-xs">
+        <span class="dark:text-green-400 text-green-700" id="crack-time2">Buzish vaqti:</span> <span class="dark:text-[#00ffcc] text-blue-700 font-bold">1,000+ YIL 🛡️</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules grid -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="neon-border rounded-xl p-4 dark:bg-black/30 bg-white/80 card-hover text-center">
+      <div class="text-3xl mb-2">📏</div>
+      <div class="font-orbitron font-bold dark:text-[#00ffcc] text-blue-700 text-lg">12-16</div>
+      <div class="text-xs dark:text-gray-400 text-gray-600 mt-1" id="rule1">Belgi soni</div>
+    </div>
+    <div class="neon-border rounded-xl p-4 dark:bg-black/30 bg-white/80 card-hover text-center">
+      <div class="text-3xl mb-2">🔡</div>
+      <div class="font-orbitron font-bold dark:text-[#00ffcc] text-blue-700 text-lg">Aa+Bb</div>
+      <div class="text-xs dark:text-gray-400 text-gray-600 mt-1" id="rule2">Katta+kichik harf</div>
+    </div>
+    <div class="neon-border rounded-xl p-4 dark:bg-black/30 bg-white/80 card-hover text-center">
+      <div class="text-3xl mb-2">🔢</div>
+      <div class="font-orbitron font-bold dark:text-[#00ffcc] text-blue-700 text-lg">123</div>
+      <div class="text-xs dark:text-gray-400 text-gray-600 mt-1" id="rule3">Son kiritish</div>
+    </div>
+    <div class="neon-border rounded-xl p-4 dark:bg-black/30 bg-white/80 card-hover text-center">
+      <div class="text-3xl mb-2">💥</div>
+      <div class="font-orbitron font-bold dark:text-[#00ffcc] text-blue-700 text-lg">!@#$</div>
+      <div class="text-xs dark:text-gray-400 text-gray-600 mt-1" id="rule4">Maxsus belgilar</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ LIFEHAK ══════════ -->
+<section id="tips" class="relative z-10 max-w-7xl mx-auto px-4 mb-16 reveal" data-delay="300">
+  <div class="neon-border rounded-3xl p-8 dark:bg-gradient-to-br dark:from-black/60 dark:to-[#00ffcc05] bg-gradient-to-br from-white/90 to-blue-50/50 card-hover">
+    <div class="flex items-center gap-4 mb-6">
+      <span class="text-4xl animate-pulse">💡</span>
+      <div>
+        <span class="font-mono text-xs dark:text-[#00ffcc] text-blue-600 tracking-widest uppercase">PRO TEXNIKA</span>
+        <h2 class="font-orbitron font-black text-2xl dark:text-white text-gray-900" id="lifehak-title">LIFEHAK: GAP → KOD</h2>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6 items-center">
+      <div class="dark:bg-gray-800/60 bg-gray-100 rounded-2xl p-5">
+        <div class="text-xs font-mono dark:text-gray-400 text-gray-500 mb-2 uppercase" id="step1-label">1-QADAM: GAP</div>
+        <div class="font-rajdhani text-xl dark:text-white text-gray-900 font-bold">"Men 2026da iPhone olaman!"</div>
+      </div>
+      <div class="flex justify-center items-center text-4xl font-orbitron dark:text-[#00ffcc] text-blue-600 font-black">➡️</div>
+      <div class="dark:bg-[#00ffcc10] bg-blue-50 border dark:border-[#00ffcc33] border-blue-200 rounded-2xl p-5">
+        <div class="text-xs font-mono dark:text-gray-400 text-gray-500 mb-2 uppercase" id="step2-label">2-QADAM: KOD</div>
+        <div class="font-mono text-2xl dark:text-[#00ffcc] text-blue-700 font-bold tracking-wider">M3n!2026_iPh0ne?</div>
+      </div>
+    </div>
+    <div class="mt-6 grid md:grid-cols-3 gap-4 text-sm dark:text-gray-300 text-gray-700">
+      <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">•</span> <span id="tip1">M → M (bosh harf)</span></div>
+      <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">•</span> <span id="tip2">e → 3 (e=3 o'xshash)</span></div>
+      <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">•</span> <span id="tip3">o → 0 (nol bilan almashtirish)</span></div>
+      <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">•</span> <span id="tip4">! va ? maxsus belgilar qo'shildi</span></div>
+      <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">•</span> <span id="tip5">_ bo'sh joy o'rniga</span></div>
+      <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">•</span> <span id="tip6">Eslab qolish oson, buzish qiyin!</span></div>
+    </div>
+    <div class="mt-6 dark:bg-[#00ffcc08] bg-blue-50 rounded-xl p-4 border dark:border-[#00ffcc22] border-blue-100">
+      <p class="font-mono text-sm dark:text-[#00ffcc] text-blue-700 text-center font-bold" id="lifehak-result">🔥 Natija: Buni topish juda qiyin bo'ladi! Buzish uchun 1,000+ yil kerak!</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ PHONE PERFORMANCE ══════════ -->
+<section class="relative z-10 max-w-7xl mx-auto px-4 mb-16 reveal" data-delay="400">
+  <div class="text-center mb-10">
+    <span class="font-mono text-xs dark:text-[#00ffcc] text-blue-600 tracking-widest uppercase">QURILMA OPTIMALLASHTIRISH</span>
+    <h2 class="font-orbitron font-black text-2xl md:text-4xl mt-2 dark:text-white text-gray-900" id="phone-title">📱 TELEFONINGIZ NIMA UCHUN SEKINLASHADI?</h2>
+  </div>
+  <div class="grid md:grid-cols-2 gap-8">
+    <!-- Problems -->
+    <div class="neon-red rounded-2xl p-6 dark:bg-black/40 bg-white/80 card-hover">
+      <h3 class="font-orbitron font-bold dark:text-[#ff0040] text-red-600 mb-5 flex items-center gap-2">⚠️ <span id="prob-title">MUAMMOLAR</span></h3>
+      <div class="space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg dark:bg-red-900/40 bg-red-100 flex items-center justify-center flex-shrink-0">🗂️</div>
+          <div>
+            <div class="font-bold dark:text-white text-gray-900 text-sm" id="prob1-title">KESH FAYLLAR</div>
+            <div class="text-xs dark:text-gray-400 text-gray-600" id="prob1-body">Yashirin kesh fayllar xotirani to'ldiradi va sekinlashtiradi</div>
+            <div class="mt-1 dark:bg-gray-800 bg-gray-200 rounded h-1"><div class="h-1 bg-red-500 rounded" style="width:85%"></div></div>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg dark:bg-red-900/40 bg-red-100 flex items-center justify-center flex-shrink-0">🔋</div>
+          <div>
+            <div class="font-bold dark:text-white text-gray-900 text-sm" id="prob2-title">BATAREYA MUAMMOSI</div>
+            <div class="text-xs dark:text-gray-400 text-gray-600" id="prob2-body">Fon jarayonlari va kesh batareyani tez tugatadi</div>
+            <div class="mt-1 dark:bg-gray-800 bg-gray-200 rounded h-1"><div class="h-1 bg-orange-500 rounded" style="width:70%"></div></div>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg dark:bg-red-900/40 bg-red-100 flex items-center justify-center flex-shrink-0">💾</div>
+          <div>
+            <div class="font-bold dark:text-white text-gray-900 text-sm" id="prob3-title">XOTIRA TO'LISHI</div>
+            <div class="text-xs dark:text-gray-400 text-gray-600" id="prob3-body">Eskirgan va keraksiz fayllar bo'sh joy qoldirmaydi</div>
+            <div class="mt-1 dark:bg-gray-800 bg-gray-200 rounded h-1"><div class="h-1 bg-yellow-500 rounded" style="width:90%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Solutions -->
+    <div class="neon-border rounded-2xl p-6 dark:bg-black/40 bg-white/80 card-hover">
+      <h3 class="font-orbitron font-bold dark:text-[#00ffcc] text-blue-700 mb-5 flex items-center gap-2">🔥 <span id="sol-title">TOZALASH USULI</span></h3>
+      <div class="space-y-4">
+        <div class="dark:bg-[#00ffcc08] bg-blue-50 border dark:border-[#00ffcc22] border-blue-200 rounded-xl p-4">
+          <div class="flex items-center gap-2 mb-2"><span class="text-xl">📲</span><span class="font-orbitron font-bold dark:text-[#00ffcc] text-blue-700 text-sm">ANDROID</span></div>
+          <div class="font-mono text-xs dark:text-gray-300 text-gray-700 space-y-1">
+            <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">→</span> <span id="android1">Sozlamalar</span></div>
+            <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">→</span> <span id="android2">Xotira / Saqlash</span></div>
+            <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">→</span> <span id="android3">Cache / Kesh</span></div>
+            <div class="flex items-center gap-2"><span class="dark:text-[#00ffcc] text-blue-600">→</span> <span class="dark:text-[#00ffcc] text-blue-700 font-bold" id="android4">TOZALASH ✓</span></div>
+          </div>
+        </div>
+        <div class="dark:bg-[#ff004008] bg-red-50 border dark:border-[#ff004022] border-red-200 rounded-xl p-4">
+          <div class="flex items-center gap-2 mb-2"><span class="text-xl">🍎</span><span class="font-orbitron font-bold dark:text-[#ff0040] text-red-600 text-sm">iPHONE</span></div>
+          <div class="font-mono text-xs dark:text-gray-300 text-gray-700 space-y-1">
+            <div class="flex items-center gap-2"><span class="dark:text-[#ff0040] text-red-600">→</span> <span id="ios1">Safari tarixini tozalash</span></div>
+            <div class="flex items-center gap-2"><span class="dark:text-[#ff0040] text-red-600">→</span> <span id="ios2">Keraksiz ilovalarni o'chirish</span></div>
+            <div class="flex items-center gap-2"><span class="dark:text-[#ff0040] text-red-600">→</span> <span id="ios3">Ilovani qayta o'rnatish</span></div>
+          </div>
+        </div>
+        <div class="dark:bg-[#00ff8808] bg-green-50 rounded-xl p-3 text-center">
+          <p class="font-orbitron font-bold text-sm dark:text-[#00ff88] text-green-700" id="sol-result">⚡ Telefon TEZLASHADI va bo'sh joy ochiladi!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ STATS ══════════ -->
+<section class="relative z-10 max-w-7xl mx-auto px-4 mb-16 reveal" data-delay="500">
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="neon-border rounded-2xl p-5 text-center dark:bg-black/40 bg-white/80 card-hover">
+      <div class="font-orbitron font-black text-3xl dark:text-[#ff0040] text-red-600">8B+</div>
+      <div class="text-xs dark:text-gray-400 text-gray-600 mt-1 font-mono" id="stat1">Buzilgan akkauntlar (2024)</div>
+    </div>
+    <div class="neon-border rounded-2xl p-5 text-center dark:bg-black/40 bg-white/80 card-hover">
+      <div class="font-orbitron font-black text-3xl dark:text-[#00ffcc] text-blue-700">1s</div>
+      <div class="text-xs dark:text-gray-400 text-gray-600 mt-1 font-mono" id="stat2">Oddiy parolni buzish vaqti</div>
+    </div>
+    <div class="neon-border rounded-2xl p-5 text-center dark:bg-black/40 bg-white/80 card-hover">
+      <div class="font-orbitron font-black text-3xl dark:text-[#ffaa00] text-yellow-700">65%</div>
+      <div class="text-xs dark:text-gray-400 text-gray-600 mt-1 font-mono" id="stat3">Foydalanuvchilar bir xil parol ishlatadi</div>
+    </div>
+    <div class="neon-border rounded-2xl p-5 text-center dark:bg-black/40 bg-white/80 card-hover">
+      <div class="font-orbitron font-black text-3xl dark:text-[#00ff88] text-green-700">1000+</div>
+      <div class="text-xs dark:text-gray-400 text-gray-600 mt-1 font-mono" id="stat4">Yil — kuchli parolni buzish vaqti</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ PASSWORD CHECKER ══════════ -->
+<section class="relative z-10 max-w-3xl mx-auto px-4 mb-16 reveal" data-delay="600">
+  <div class="neon-border rounded-3xl p-8 dark:bg-black/60 bg-white/90 card-hover">
+    <div class="text-center mb-6">
+      <h2 class="font-orbitron font-black text-xl dark:text-white text-gray-900" id="checker-title">🔍 PAROL KUCHINI TEKSHIR</h2>
+      <p class="text-xs dark:text-gray-400 text-gray-600 mt-1 font-mono" id="checker-sub">Haqiqiy parolingizni kiritmang!</p>
+    </div>
+    <input type="password" id="pass-input" placeholder="Test parol kiriting..." oninput="checkStrength(this.value)"
+      class="w-full dark:bg-gray-900 bg-gray-100 border dark:border-gray-700 border-gray-300 rounded-xl px-4 py-3 font-mono text-lg dark:text-white text-gray-900 outline-none focus:border-[#00ffcc] transition mb-4"/>
+    <div class="mb-3">
+      <div class="flex justify-between text-xs font-mono mb-1">
+        <span dark:text-gray-400 id="strength-label" class="dark:text-gray-400 text-gray-600">Kuch darajasi...</span>
+        <span id="strength-percent" class="font-bold">0%</span>
+      </div>
+      <div class="dark:bg-gray-800 bg-gray-200 rounded-full h-3">
+        <div id="strength-bar" class="h-3 rounded-full transition-all duration-500 bg-gray-500" style="width:0%"></div>
+      </div>
+    </div>
+    <div id="strength-tips" class="space-y-1 text-xs font-mono dark:text-gray-400 text-gray-600"></div>
+  </div>
+</section>
+
+<!-- ══════════ SOCIAL / CTA ══════════ -->
+<section class="relative z-10 max-w-7xl mx-auto px-4 mb-16 reveal" data-delay="700">
+  <div class="dark:bg-gradient-to-r dark:from-[#00ffcc08] dark:via-black/60 dark:to-[#ff004008] bg-gradient-to-r from-blue-50 via-white to-red-50 rounded-3xl p-10 text-center border dark:border-[#00ffcc22] border-gray-200">
+    <div class="text-5xl mb-4 animate-float">🚀</div>
+    <h2 class="font-orbitron font-black text-2xl md:text-4xl dark:text-white text-gray-900 mb-3" id="cta-title">KIBERXAVFSIZLIK SIRLARINI O'TKAZIB YUBORMA!</h2>
+    <p class="dark:text-gray-300 text-gray-700 mb-8 text-lg font-rajdhani" id="cta-sub">Maxfiy IT sirlar, telefon layfhaklari va kiberxavfsizlik bo'yicha eng yaxshi kontent faqat bizda!</p>
+    <div class="flex flex-wrap gap-4 justify-center mb-8">
+      <a href="https://t.me/codingorchestra" target="_blank" class="cta-btn px-8 py-4 rounded-2xl font-bold text-base flex items-center gap-3">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.833.941z"/></svg>
+        <span id="tg-btn">Telegram Kanal</span>
+      </a>
+      <a href="https://instagram.com/codingorchestra" target="_blank" class="cta-btn-red px-8 py-4 rounded-2xl font-bold text-base flex items-center gap-3">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+        <span id="ig-btn">Instagram</span>
+      </a>
+      <a href="https://t.me/codingorchestradirector" target="_blank" class="px-8 py-4 rounded-2xl font-bold text-base flex items-center gap-3 dark:bg-[#7c3aed22] bg-purple-50 border dark:border-[#7c3aed] border-purple-400 dark:text-[#a78bfa] text-purple-700 transition hover:scale-105">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.833.941z"/></svg>
+        <span id="contact-btn">Murojaat uchun</span>
+      </a>
+    </div>
+    <div class="flex flex-wrap gap-3 justify-center text-sm font-mono dark:text-gray-400 text-gray-600">
+      <span class="dark:bg-gray-800 bg-gray-100 px-3 py-1 rounded-full">📢 @codingorchestra</span>
+      <span class="dark:bg-gray-800 bg-gray-100 px-3 py-1 rounded-full">📷 @codingorchestra</span>
+      <span class="dark:bg-gray-800 bg-gray-100 px-3 py-1 rounded-full">💬 @codingorchestradirector</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer class="relative z-10 dark:bg-black/80 bg-gray-100 border-t dark:border-[#00ffcc22] border-gray-200 mt-8">
+  <div class="footer-line"></div>
+  <div class="max-w-7xl mx-auto px-4 py-10">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="text-center md:text-left">
+        <div class="font-orbitron font-black text-xl dark:text-[#00ffcc] text-blue-700 mb-1">CODING ORCHESTRA</div>
+        <div class="text-xs font-mono dark:text-gray-400 text-gray-600" id="footer-desc">IT ta'lim va kiberxavfsizlik platformasi</div>
+      </div>
+      <div class="text-center">
+        <div class="font-mono text-xs dark:text-[#00ffcc] text-blue-700 font-bold mb-1">© 2026 CODING ORCHESTRA</div>
+        <div class="text-xs dark:text-gray-500 text-gray-500 font-mono" id="footer-rights">Barcha huquqlar himoyalangan</div>
+        <div class="text-xs dark:text-gray-600 text-gray-400 font-mono mt-1">All rights reserved | Все права защищены</div>
+      </div>
+      <div class="text-center md:text-right">
+        <div class="font-mono text-xs dark:text-gray-400 text-gray-600 mb-2" id="footer-contact">Aloqa:</div>
+        <div class="flex gap-2 justify-center md:justify-end">
+          <a href="https://t.me/codingorchestra" target="_blank" class="dark:text-[#00ffcc] text-blue-600 text-xs font-mono hover:underline">@codingorchestra</a>
+          <span class="dark:text-gray-600 text-gray-400">|</span>
+          <a href="https://t.me/codingorchestradirector" target="_blank" class="dark:text-[#00ffcc] text-blue-600 text-xs font-mono hover:underline">@codingorchestradirector</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-line mt-8 mb-4"></div>
+    <p class="text-center font-mono text-xs dark:text-gray-600 text-gray-400">Developed with ❤️ by <span class="dark:text-[#00ffcc] text-blue-600 font-bold">CODING ORCHESTRA</span> • Tashkent, Uzbekistan</p>
+  </div>
+</footer>
+
+<!-- ══════════ LANGUAGE DATA ══════════ -->
+<script>
+const translations = {
+  uz: {
+    'hero-title': "PAROLINGIZ BUZILAYOTGAN BO'LISHI MUMKIN",
+    'hero-sub': "Ha, bu hazil emas. Real tahdid — real vaqtda.",
+    'threat-low': 'XAVF DARAJASI',
+    'hero-cta1': '🔐 KUCHLI PAROL YARATISH',
+    'hero-cta2': '⚡ LIFEHAKLAR',
+    'danger-title': "XAVFLI PAROLLAR RO'YXATI",
+    'danger-birthyear': "Tug'ilgan yil",
+    'danger-name': 'Ismingiz',
+    'danger-phone': 'Telefon raqam',
+    'hacker-title': "XAKERLAR QANDAY ISHLAYDI?",
+    'hacker1-title': 'BRUTE FORCE',
+    'hacker1-body': "Kiberxavfsizlik tizimlari oddiy parollarni avtomatik tekshiradi. Minglab kombinatsiya bir necha soniyada sinab ko'riladi. Siz \"meni kim ham buzardi\" deb yurishingiz mumkin — lekin bu xato!",
+    'hacker2-title': 'CREDENTIAL STUFFING',
+    'hacker2-body': "Bitta parolingiz Instagram, Telegram, Gmail yoki o'yin akkauntingizda bir xil bo'lsa — bitta akkaunt buzilishi bilan hammasi ketadi. Bu eng xavfli stsenariy!",
+    'hacker3-title': 'DICTIONARY ATTACK',
+    'hacker3-body': "Millionlab keng tarqalgan parollar lug'atdan tekshiriladi. Ismingiz, sanangiz yoki oddiy so'zlar shu lug'atda bo'ladi. Sizning \"noyob\" parolingiz aslida unday emas.",
+    'pass-title': '🔐 KUCHLI PAROL SIRLARI',
+    'pass-bad-title': 'YOMON PAROL',
+    'pass-good-title': 'KUCHLI PAROL',
+    'bad1': "Ism + tug'ilgan yil",
+    'bad2': 'Faqat kichik harf',
+    'bad3': '11 ta belgi — yetarli emas',
+    'bad4': "Maxsus belgi yo'q",
+    'good1': 'Katta + kichik harflar',
+    'good2': 'Maxsus belgilar: ! _ # ?',
+    'good3': '13 ta belgi — optimal',
+    'good4': 'Sonlar va simvollar aralashgan',
+    'crack-time': 'Buzish vaqti:',
+    'crack-time2': 'Buzish vaqti:',
+    'rule1': 'Belgi soni',
+    'rule2': 'Katta+kichik harf',
+    'rule3': 'Son kiritish',
+    'rule4': 'Maxsus belgilar',
+    'lifehak-title': 'LIFEHAK: GAP → KOD',
+    'step1-label': '1-QADAM: GAP',
+    'step2-label': '2-QADAM: KOD',
+    'tip1': 'M → M (bosh harf)',
+    'tip2': 'e → 3 (e=3 o\'xshash)',
+    'tip3': 'o → 0 (nol bilan almashtirish)',
+    'tip4': '! va ? maxsus belgilar qo\'shildi',
+    'tip5': "_ bo'sh joy o'rniga",
+    'tip6': 'Eslab qolish oson, buzish qiyin!',
+    'lifehak-result': '🔥 Natija: Buni topish juda qiyin bo\'ladi! Buzish uchun 1,000+ yil kerak!',
+    'phone-title': '📱 TELEFONINGIZ NIMA UCHUN SEKINLASHADI?',
+    'prob-title': 'MUAMMOLAR',
+    'prob1-title': 'KESH FAYLLAR',
+    'prob1-body': 'Yashirin kesh fayllar xotirani to\'ldiradi va sekinlashtiradi',
+    'prob2-title': 'BATAREYA MUAMMOSI',
+    'prob2-body': 'Fon jarayonlari va kesh batareyani tez tugatadi',
+    'prob3-title': 'XOTIRA TO\'LISHI',
+    'prob3-body': 'Eskirgan va keraksiz fayllar bo\'sh joy qoldirmaydi',
+    'sol-title': 'TOZALASH USULI',
+    'android1': 'Sozlamalar',
+    'android2': 'Xotira / Saqlash',
+    'android3': 'Cache / Kesh',
+    'android4': 'TOZALASH ✓',
+    'ios1': 'Safari tarixini tozalash',
+    'ios2': 'Keraksiz ilovalarni o\'chirish',
+    'ios3': 'Ilovani qayta o\'rnatish',
+    'sol-result': '⚡ Telefon TEZLASHADI va bo\'sh joy ochiladi!',
+    'stat1': 'Buzilgan akkauntlar (2024)',
+    'stat2': 'Oddiy parolni buzish vaqti',
+    'stat3': 'Foydalanuvchilar bir xil parol ishlatadi',
+    'stat4': 'Yil — kuchli parolni buzish vaqti',
+    'checker-title': '🔍 PAROL KUCHINI TEKSHIR',
+    'checker-sub': 'Haqiqiy parolingizni kiritmang!',
+    'cta-title': 'KIBERXAVFSIZLIK SIRLARINI O\'TKAZIB YUBORMA!',
+    'cta-sub': 'Maxfiy IT sirlar, telefon layfhaklari va kiberxavfsizlik bo\'yicha eng yaxshi kontent faqat bizda!',
+    'tg-btn': 'Telegram Kanal',
+    'ig-btn': 'Instagram',
+    'contact-btn': 'Murojaat uchun',
+    'footer-desc': 'IT ta\'lim va kiberxavfsizlik platformasi',
+    'footer-rights': 'Barcha huquqlar himoyalangan',
+    'footer-contact': 'Aloqa:',
+  },
+  ru: {
+    'hero-title': "ВАШ ПАРОЛЬ МОЖЕТ БЫТЬ ВЗЛОМАН ПРЯМО СЕЙЧАС",
+    'hero-sub': "Да, это не шутка. Реальная угроза — в реальном времени.",
+    'threat-low': 'УРОВЕНЬ УГРОЗЫ',
+    'hero-cta1': '🔐 СОЗДАТЬ СИЛЬНЫЙ ПАРОЛЬ',
+    'hero-cta2': '⚡ ЛАЙФХАКИ',
+    'danger-title': 'СПИСОК ОПАСНЫХ ПАРОЛЕЙ',
+    'danger-birthyear': 'Год рождения',
+    'danger-name': 'Ваше имя',
+    'danger-phone': 'Номер телефона',
+    'hacker-title': 'КАК РАБОТАЮТ ХАКЕРЫ?',
+    'hacker1-title': 'BRUTE FORCE',
+    'hacker1-body': 'Системы кибербезопасности автоматически проверяют простые пароли. Тысячи комбинаций проверяются за секунды. Вы думаете «кому нужен мой аккаунт» — но это ошибка!',
+    'hacker2-title': 'CREDENTIAL STUFFING',
+    'hacker2-body': 'Если один пароль используется в Instagram, Telegram, Gmail и играх — взлом одного аккаунта означает потерю всех. Это самый опасный сценарий!',
+    'hacker3-title': 'DICTIONARY ATTACK',
+    'hacker3-body': 'Проверяются миллионы распространённых паролей из словаря. Ваше имя, дата или простые слова там точно есть. Ваш «уникальный» пароль — вовсе не уникален.',
+    'pass-title': '🔐 СЕКРЕТЫ НАДЁЖНОГО ПАРОЛЯ',
+    'pass-bad-title': 'ПЛОХОЙ ПАРОЛЬ',
+    'pass-good-title': 'НАДЁЖНЫЙ ПАРОЛЬ',
+    'bad1': 'Имя + год рождения',
+    'bad2': 'Только строчные буквы',
+    'bad3': '11 символов — недостаточно',
+    'bad4': 'Нет специальных символов',
+    'good1': 'Заглавные + строчные буквы',
+    'good2': 'Специальные символы: ! _ # ?',
+    'good3': '13 символов — оптимально',
+    'good4': 'Цифры и символы перемешаны',
+    'crack-time': 'Время взлома:',
+    'crack-time2': 'Время взлома:',
+    'rule1': 'Количество символов',
+    'rule2': 'Большие+маленькие буквы',
+    'rule3': 'Добавить цифры',
+    'rule4': 'Спецсимволы',
+    'lifehak-title': 'ЛАЙФХАК: ФРАЗА → КОД',
+    'step1-label': 'ШАГ 1: ФРАЗА',
+    'step2-label': 'ШАГ 2: КОД',
+    'tip1': 'M → M (заглавная)',
+    'tip2': 'e → 3 (похоже на 3)',
+    'tip3': 'o → 0 (замена на ноль)',
+    'tip4': '! и ? добавлены как спецсимволы',
+    'tip5': '_ вместо пробела',
+    'tip6': 'Легко запомнить, сложно взломать!',
+    'lifehak-result': '🔥 Результат: Его очень сложно найти! Для взлома нужно 1,000+ лет!',
+    'phone-title': '📱 ПОЧЕМУ ТОРМОЗИТ ТЕЛЕФОН?',
+    'prob-title': 'ПРОБЛЕМЫ',
+    'prob1-title': 'КЭШ-ФАЙЛЫ',
+    'prob1-body': 'Скрытые кэш-файлы заполняют память и замедляют устройство',
+    'prob2-title': 'ПРОБЛЕМА С БАТАРЕЕЙ',
+    'prob2-body': 'Фоновые процессы и кэш быстро расходуют заряд',
+    'prob3-title': 'ЗАПОЛНЕНИЕ ПАМЯТИ',
+    'prob3-body': 'Устаревшие и ненужные файлы не оставляют свободного места',
+    'sol-title': 'КАК ОЧИСТИТЬ',
+    'android1': 'Настройки',
+    'android2': 'Память / Хранилище',
+    'android3': 'Кэш / Cache',
+    'android4': 'ОЧИСТИТЬ ✓',
+    'ios1': 'Очистить историю Safari',
+    'ios2': 'Удалить ненужные приложения',
+    'ios3': 'Переустановить приложение',
+    'sol-result': '⚡ Телефон УСКОРИТСЯ и освободится место!',
+    'stat1': 'Взломанных аккаунтов (2024)',
+    'stat2': 'Время взлома простого пароля',
+    'stat3': 'Пользователей используют одинаковые пароли',
+    'stat4': 'Лет — время взлома сложного пароля',
+    'checker-title': '🔍 ПРОВЕРЬ НАДЁЖНОСТЬ ПАРОЛЯ',
+    'checker-sub': 'Не вводите настоящий пароль!',
+    'cta-title': 'НЕ ПРОПУСТИ СЕКРЕТЫ КИБЕРБЕЗОПАСНОСТИ!',
+    'cta-sub': 'Секреты IT, лайфхаки для телефона и лучший контент по кибербезопасности только у нас!',
+    'tg-btn': 'Telegram Канал',
+    'ig-btn': 'Instagram',
+    'contact-btn': 'Написать нам',
+    'footer-desc': 'Платформа IT-образования и кибербезопасности',
+    'footer-rights': 'Все права защищены',
+    'footer-contact': 'Контакт:',
+  },
+  en: {
+    'hero-title': "YOUR PASSWORD COULD BE GETTING CRACKED RIGHT NOW",
+    'hero-sub': "No, this is not a joke. Real threat — in real time.",
+    'threat-low': 'THREAT LEVEL',
+    'hero-cta1': '🔐 CREATE STRONG PASSWORD',
+    'hero-cta2': '⚡ LIFE HACKS',
+    'danger-title': 'DANGEROUS PASSWORDS LIST',
+    'danger-birthyear': 'Birth year',
+    'danger-name': 'Your name',
+    'danger-phone': 'Phone number',
+    'hacker-title': 'HOW DO HACKERS WORK?',
+    'hacker1-title': 'BRUTE FORCE',
+    'hacker1-body': 'Cybersecurity systems automatically check simple passwords. Thousands of combinations are tested within seconds. You might think "who would bother hacking me" — but that\'s exactly the mistake!',
+    'hacker2-title': 'CREDENTIAL STUFFING',
+    'hacker2-body': 'If one password is used across Instagram, Telegram, Gmail and games — one breach means losing everything. This is the most dangerous scenario!',
+    'hacker3-title': 'DICTIONARY ATTACK',
+    'hacker3-body': 'Millions of common passwords are checked from a dictionary. Your name, date, or simple words are already in there. Your "unique" password isn\'t unique at all.',
+    'pass-title': '🔐 STRONG PASSWORD SECRETS',
+    'pass-bad-title': 'WEAK PASSWORD',
+    'pass-good-title': 'STRONG PASSWORD',
+    'bad1': 'Name + birth year',
+    'bad2': 'Lowercase only',
+    'bad3': '11 characters — not enough',
+    'bad4': 'No special characters',
+    'good1': 'Uppercase + lowercase letters',
+    'good2': 'Special characters: ! _ # ?',
+    'good3': '13 characters — optimal',
+    'good4': 'Numbers and symbols mixed',
+    'crack-time': 'Crack time:',
+    'crack-time2': 'Crack time:',
+    'rule1': 'Character count',
+    'rule2': 'Upper+lowercase',
+    'rule3': 'Add numbers',
+    'rule4': 'Special chars',
+    'lifehak-title': 'LIFE HACK: PHRASE → CODE',
+    'step1-label': 'STEP 1: PHRASE',
+    'step2-label': 'STEP 2: CODE',
+    'tip1': 'M → M (capital)',
+    'tip2': 'e → 3 (looks like 3)',
+    'tip3': 'o → 0 (replace with zero)',
+    'tip4': '! and ? added as special chars',
+    'tip5': '_ instead of space',
+    'tip6': 'Easy to remember, hard to crack!',
+    'lifehak-result': '🔥 Result: This is very hard to guess! 1,000+ years to crack!',
+    'phone-title': '📱 WHY IS YOUR PHONE SLOWING DOWN?',
+    'prob-title': 'PROBLEMS',
+    'prob1-title': 'CACHE FILES',
+    'prob1-body': 'Hidden cache files fill storage and slow your device down',
+    'prob2-title': 'BATTERY DRAIN',
+    'prob2-body': 'Background processes and cache drain your battery fast',
+    'prob3-title': 'STORAGE FULL',
+    'prob3-body': 'Old and unnecessary files leave no free space',
+    'sol-title': 'HOW TO CLEAN',
+    'android1': 'Settings',
+    'android2': 'Storage / Memory',
+    'android3': 'Cache / Clear Cache',
+    'android4': 'CLEAR ✓',
+    'ios1': 'Clear Safari history',
+    'ios2': 'Delete unnecessary apps',
+    'ios3': 'Reinstall the app',
+    'sol-result': '⚡ Phone will SPEED UP and free up storage!',
+    'stat1': 'Breached accounts (2024)',
+    'stat2': 'Time to crack simple password',
+    'stat3': 'Users reuse the same password',
+    'stat4': 'Years — time to crack strong password',
+    'checker-title': '🔍 CHECK YOUR PASSWORD STRENGTH',
+    'checker-sub': 'Don\'t enter your real password!',
+    'cta-title': 'DON\'T MISS CYBERSECURITY SECRETS!',
+    'cta-sub': 'Secret IT tips, phone life hacks, and the best cybersecurity content — only here!',
+    'tg-btn': 'Telegram Channel',
+    'ig-btn': 'Instagram',
+    'contact-btn': 'Contact Us',
+    'footer-desc': 'IT education and cybersecurity platform',
+    'footer-rights': 'All rights reserved',
+    'footer-contact': 'Contact:',
+  }
+};
+
+let currentLang = 'uz';
+
+function setLang(lang) {
+  currentLang = lang;
+  const t = translations[lang];
+  for (const [id, text] of Object.entries(t)) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.remove('dark:bg-[#00ffcc22]','dark:text-[#00ffcc]','bg-blue-100','text-blue-700','font-bold');
+  });
+  const activeBtn = document.getElementById('btn-' + lang);
+  if (activeBtn) activeBtn.classList.add('dark:bg-[#00ffcc22]','dark:text-[#00ffcc]','bg-blue-100','text-blue-700','font-bold');
+  document.documentElement.lang = lang;
+  // Update placeholder
+  const placeholders = { uz: 'Test parol kiriting...', ru: 'Введите тестовый пароль...', en: 'Enter a test password...' };
+  document.getElementById('pass-input').placeholder = placeholders[lang];
+}
+
+// Theme toggle
+let isDark = true;
+function toggleTheme() {
+  isDark = !isDark;
+  document.documentElement.classList.toggle('dark', isDark);
+  document.getElementById('theme-btn').textContent = isDark ? '🌙' : '☀️';
+}
+
+// Password strength checker
+function checkStrength(val) {
+  let score = 0;
+  const tips = [];
+  const labels = {
+    uz: { weak:'ZAIF 🔴', medium:'O\'RTA 🟡', strong:'KUCHLI 🟢', vstrong:'JUDA KUCHLI 💪',
+      len:'Kamida 12 ta belgi', upper:'Katta harf qo\'shing', lower:'Kichik harf qo\'shing',
+      num:'Son qo\'shing', sym:'Maxsus belgi qo\'shing (!@#$)', lenhigh:'Uzunlikni oshiring' },
+    ru: { weak:'СЛАБЫЙ 🔴', medium:'СРЕДНИЙ 🟡', strong:'СИЛЬНЫЙ 🟢', vstrong:'ОЧЕНЬ СИЛЬНЫЙ 💪',
+      len:'Минимум 12 символов', upper:'Добавьте заглавные буквы', lower:'Добавьте строчные буквы',
+      num:'Добавьте цифры', sym:'Добавьте спецсимволы (!@#$)', lenhigh:'Увеличьте длину' },
+    en: { weak:'WEAK 🔴', medium:'MEDIUM 🟡', strong:'STRONG 🟢', vstrong:'VERY STRONG 💪',
+      len:'At least 12 characters', upper:'Add uppercase letters', lower:'Add lowercase letters',
+      num:'Add numbers', sym:'Add special chars (!@#$)', lenhigh:'Increase length' }
+  };
+  const L = labels[currentLang];
+  if (!val) { document.getElementById('strength-bar').style.width='0%'; document.getElementById('strength-label').textContent='...'; document.getElementById('strength-percent').textContent='0%'; document.getElementById('strength-tips').innerHTML=''; return; }
+  if (val.length >= 8) score++; else tips.push('→ ' + L.len);
+  if (val.length >= 12) score++;
+  if (val.length >= 16) score++;
+  if (/[A-Z]/.test(val)) score++; else tips.push('→ ' + L.upper);
+  if (/[a-z]/.test(val)) score++; else tips.push('→ ' + L.lower);
+  if (/[0-9]/.test(val)) score++; else tips.push('→ ' + L.num);
+  if (/[^A-Za-z0-9]/.test(val)) score += 2; else tips.push('→ ' + L.sym);
+  const pct = Math.min(100, Math.round(score / 8 * 100));
+  document.getElementById('strength-percent').textContent = pct + '%';
+  const bar = document.getElementById('strength-bar');
+  bar.style.width = pct + '%';
+  let label, color;
+  if (pct < 30) { label = L.weak; color = '#ff0040'; }
+  else if (pct < 55) { label = L.medium; color = '#ffaa00'; }
+  else if (pct < 80) { label = L.strong; color = '#00bbff'; }
+  else { label = L.vstrong; color = '#00ffcc'; }
+  bar.style.background = color;
+  document.getElementById('strength-label').textContent = label;
+  document.getElementById('strength-label').style.color = color;
+  document.getElementById('strength-tips').innerHTML = tips.map(t => `<div class="dark:text-gray-400 text-gray-600">${t}</div>`).join('');
+}
+
+// Intersection observer for reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Set initial active lang button style
+setTimeout(() => setLang('uz'), 100);
+
+// Matrix rain
+const canvas = document.getElementById('matrix');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+const cols = Math.floor(canvas.width / 20);
+const drops = Array(cols).fill(1);
+const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ!@#$%^&*ABCDEF';
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(0,0,0,0.04)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ffcc';
+  ctx.font = '14px Share Tech Mono';
+  drops.forEach((y, x) => {
+    const c = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(c, x * 20, y * 20);
+    if (y * 20 > canvas.height && Math.random() > 0.975) drops[x] = 0;
+    drops[x]++;
+  });
+}
+setInterval(drawMatrix, 60);
+</script>
+</body>
+</html>
